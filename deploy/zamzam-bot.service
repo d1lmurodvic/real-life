@@ -1,0 +1,23 @@
+[Unit]
+Description=Real life zam-zam Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zamzam
+Group=zamzam
+WorkingDirectory=/opt/zamzam-bot
+ExecStart=/opt/zamzam-bot/venv/bin/python /opt/zamzam-bot/bot.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+# xavfsizlik
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/zamzam-bot
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

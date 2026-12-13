@@ -1,0 +1,4 @@
+# aiogram 3.29+ xotirani ko'proq ishlatadi, shuning uchun 3.28 gacha
+aiogram>=3.13,<3.29
+python-dotenv>=1.0
+aiosqlite>=0.20

@@ -1,0 +1,50 @@
+{
+  "_izoh": "price: so'mda. min_qty/max_qty: bitta buyurtmadagi eng kam va eng ko'p soni. short: savatchadagi qisqa nom. returnable: true bo'lsa bo'sh idish hisobi yuritiladi. bonus: har 'every'-chi idish bepul (enabled: false qilib o'chiriladi). reminder_days: yetkazilgandan necha kun keyin eslatma yuboriladi (0 = o'chiq).",
+  "products": [
+    {
+      "id": "w189",
+      "name_uz": "Zam-zam qo'shilgan suv 18,9 L",
+      "name_ru": "Вода с Зам-зам 18,9 л",
+      "price": 20000,
+      "min_qty": 2,
+      "short": "18,9 L",
+      "max_qty": 500,
+      "returnable": true
+    },
+    {
+      "id": "w10",
+      "name_uz": "Zam-zam qo'shilgan suv 10 L",
+      "name_ru": "Вода с Зам-зам 10 л",
+      "price": 12000,
+      "min_qty": 5,
+      "short": "10 L",
+      "max_qty": 500,
+      "returnable": false
+    }
+  ],
+  "delivery_uz": "🚚 Toshkent shahri ichida yetkazib berish <b>BEPUL</b>.\n\n📦 Minimal buyurtma:\n• 18,9 L: 2 ta va undan ortiq\n• 10 L: 5 ta va undan ortiq\n\n⏰ Ish vaqti: 10:00–22:00\n🤖 Bot buyurtmalarni 24/7 qabul qiladi.",
+  "delivery_ru": "🚚 Доставка по городу Ташкент <b>БЕСПЛАТНО</b>.\n\n📦 Минимальный заказ:\n• 18,9 л: от 2 шт\n• 10 л: от 5 шт\n\n⏰ Время работы: 10:00–22:00\n🤖 Бот принимает заказы 24/7.",
+  "work_hours": [
+    10,
+    22
+  ],
+  "contacts": {
+    "phones": [
+      "+998 77 745 33 55",
+      "+998 77 751 33 55",
+      "+998 77 754 33 55",
+      "+998 77 756 33 55"
+    ],
+    "instagram": "https://instagram.com/reallife_zamzam"
+  },
+  "bonus": {
+    "enabled": true,
+    "product_id": "w189",
+    "every": 10
+  },
+  "reminder_days": 7,
+  "reminder_hours": [
+    10,
+    20
+  ]
+}

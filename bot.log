@@ -1,0 +1,136 @@
+2026-12-13 20:21:08,084 INFO zamzam: Bot ishga tushdi
+2026-12-13 20:21:08,085 INFO aiogram.dispatcher: Start polling
+2026-12-13 20:21:08,290 INFO aiogram.dispatcher: Run polling for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-13 20:21:24,337 INFO aiogram.event: Update id=50295223 is handled. Duration 2223 ms by bot id=9285433676
+2026-12-13 20:21:27,337 INFO aiogram.event: Update id=50295224 is handled. Duration 844 ms by bot id=9285433676
+2026-12-13 20:21:34,544 INFO aiogram.event: Update id=50295225 is handled. Duration 513 ms by bot id=9285433676
+2026-12-13 20:21:37,305 INFO aiogram.event: Update id=50295226 is handled. Duration 1026 ms by bot id=9285433676
+2026-12-13 20:21:39,014 INFO aiogram.event: Update id=50295227 is handled. Duration 1086 ms by bot id=9285433676
+2026-12-13 20:22:08,311 INFO aiogram.event: Update id=50295228 is handled. Duration 1268 ms by bot id=9285433676
+2026-12-13 20:22:09,768 INFO aiogram.event: Update id=50295229 is handled. Duration 685 ms by bot id=9285433676
+2026-12-13 20:22:15,418 INFO aiogram.event: Update id=50295230 is handled. Duration 393 ms by bot id=9285433676
+2026-12-13 20:22:28,048 INFO aiogram.event: Update id=50295231 is handled. Duration 842 ms by bot id=9285433676
+2026-12-13 20:22:33,003 INFO aiogram.event: Update id=50295232 is handled. Duration 347 ms by bot id=9285433676
+2026-12-13 20:22:37,534 INFO aiogram.event: Update id=50295233 is handled. Duration 266 ms by bot id=9285433676
+2026-12-13 20:22:47,869 INFO aiogram.event: Update id=50295234 is handled. Duration 276 ms by bot id=9285433676
+2026-12-13 20:23:00,752 INFO aiogram.event: Update id=50295235 is handled. Duration 561 ms by bot id=9285433676
+2026-12-13 20:23:07,317 ERROR zamzam: Invoice yuborilmadi (#1)
+Traceback (most recent call last):
+  File "/Users/jj/Downloads/zamzam-bot/bot.py", line 1561, in send_order_invoice
+    await bot.send_invoice(
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 2723, in send_invoice
+    return await self(call, request_timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 485, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 254, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/aiohttp.py", line 185, in make_request
+    response = self.check_response(
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 120, in check_response
+    raise TelegramBadRequest(method=method, message=description)
+aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: PAYMENT_PROVIDER_INVALID
+2026-12-13 20:23:07,655 ERROR zamzam: ADMIN_CHAT_ID ga yuborilmadi, adminlarga shaxsan yuboriladi
+Traceback (most recent call last):
+  File "/Users/jj/Downloads/zamzam-bot/bot.py", line 514, in notify_admins
+    return await bot.send_message(ADMIN_CHAT_ID, text, reply_markup=kb, disable_web_page_preview=True)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 2925, in send_message
+    return await self(call, request_timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 485, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 254, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/aiohttp.py", line 185, in make_request
+    response = self.check_response(
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 120, in check_response
+    raise TelegramBadRequest(method=method, message=description)
+aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: chat not found
+2026-12-13 20:23:07,959 WARNING zamzam: Adminga yuborilmadi: 8066953717
+2026-12-13 20:23:07,960 ERROR zamzam: Buyurtma #1 hech bir adminga yetkazilmadi! .env ni tekshiring
+2026-12-13 20:23:07,960 INFO aiogram.event: Update id=50295236 is handled. Duration 2005 ms by bot id=9285433676
+2026-12-13 20:23:18,098 INFO aiogram.event: Update id=50295237 is handled. Duration 976 ms by bot id=9285433676
+2026-12-13 20:23:42,041 ERROR zamzam: Invoice yuborilmadi (#2)
+Traceback (most recent call last):
+  File "/Users/jj/Downloads/zamzam-bot/bot.py", line 1561, in send_order_invoice
+    await bot.send_invoice(
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 2723, in send_invoice
+    return await self(call, request_timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 485, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 254, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/aiohttp.py", line 185, in make_request
+    response = self.check_response(
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 120, in check_response
+    raise TelegramBadRequest(method=method, message=description)
+aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: PAYMENT_PROVIDER_INVALID
+2026-12-13 20:23:42,349 ERROR zamzam: ADMIN_CHAT_ID ga yuborilmadi, adminlarga shaxsan yuboriladi
+Traceback (most recent call last):
+  File "/Users/jj/Downloads/zamzam-bot/bot.py", line 514, in notify_admins
+    return await bot.send_message(ADMIN_CHAT_ID, text, reply_markup=kb, disable_web_page_preview=True)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 2925, in send_message
+    return await self(call, request_timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/bot.py", line 485, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 254, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/aiohttp.py", line 185, in make_request
+    response = self.check_response(
+  File "/Users/jj/Downloads/zamzam-bot/venv/lib/python3.9/site-packages/aiogram/client/session/base.py", line 120, in check_response
+    raise TelegramBadRequest(method=method, message=description)
+aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: chat not found
+2026-12-13 20:23:43,673 WARNING zamzam: Adminga yuborilmadi: 8066953717
+2026-12-13 20:23:43,673 ERROR zamzam: Buyurtma #2 hech bir adminga yetkazilmadi! .env ni tekshiring
+2026-12-13 20:23:43,674 INFO aiogram.event: Update id=50295238 is handled. Duration 2955 ms by bot id=9285433676
+2026-12-13 20:23:47,339 INFO aiogram.event: Update id=50295239 is handled. Duration 250 ms by bot id=9285433676
+2026-12-13 20:23:54,429 INFO aiogram.event: Update id=50295240 is handled. Duration 285 ms by bot id=9285433676
+2026-12-13 21:15:21,638 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 21:15:21,641 WARNING aiogram.dispatcher: Sleep for 1.000000 seconds and try again... (tryings = 0, bot id = 9285433676)
+2026-12-13 21:15:34,115 INFO aiogram.dispatcher: Connection established (tryings = 1, bot id = 9285433676)
+2026-12-13 22:05:04,387 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:05:04,390 WARNING aiogram.dispatcher: Sleep for 1.000000 seconds and try again... (tryings = 0, bot id = 9285433676)
+2026-12-13 22:06:16,367 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:06:16,369 WARNING aiogram.dispatcher: Sleep for 1.296107 seconds and try again... (tryings = 1, bot id = 9285433676)
+2026-12-13 22:07:28,366 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:07:28,368 WARNING aiogram.dispatcher: Sleep for 1.593247 seconds and try again... (tryings = 2, bot id = 9285433676)
+2026-12-13 22:08:40,366 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:08:40,367 WARNING aiogram.dispatcher: Sleep for 2.332408 seconds and try again... (tryings = 3, bot id = 9285433676)
+2026-12-13 22:09:53,366 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:09:53,367 WARNING aiogram.dispatcher: Sleep for 2.959191 seconds and try again... (tryings = 4, bot id = 9285433676)
+2026-12-13 22:11:06,366 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:11:06,367 WARNING aiogram.dispatcher: Sleep for 3.752353 seconds and try again... (tryings = 5, bot id = 9285433676)
+2026-12-13 22:12:20,366 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:12:20,367 WARNING aiogram.dispatcher: Sleep for 4.824923 seconds and try again... (tryings = 6, bot id = 9285433676)
+2026-12-13 22:13:35,366 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:13:35,367 WARNING aiogram.dispatcher: Sleep for 5.041953 seconds and try again... (tryings = 7, bot id = 9285433676)
+2026-12-13 22:14:51,365 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:14:51,366 WARNING aiogram.dispatcher: Sleep for 5.116542 seconds and try again... (tryings = 8, bot id = 9285433676)
+2026-12-13 22:16:07,364 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:16:07,366 WARNING aiogram.dispatcher: Sleep for 4.903720 seconds and try again... (tryings = 9, bot id = 9285433676)
+2026-12-13 22:17:22,365 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:17:22,366 WARNING aiogram.dispatcher: Sleep for 5.052679 seconds and try again... (tryings = 10, bot id = 9285433676)
+2026-12-13 22:34:13,731 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - ClientConnectorError: Cannot connect to host api.telegram.org:443 ssl:default [Connect call failed ('149.154.166.110', 443)]
+2026-12-13 22:34:13,733 WARNING aiogram.dispatcher: Sleep for 5.169450 seconds and try again... (tryings = 11, bot id = 9285433676)
+2026-12-13 22:35:29,643 ERROR aiogram.dispatcher: Failed to fetch updates - TelegramNetworkError: HTTP Client says - Request timeout error
+2026-12-13 22:35:29,648 WARNING aiogram.dispatcher: Sleep for 5.016796 seconds and try again... (tryings = 12, bot id = 9285433676)
+2026-12-13 22:35:45,469 INFO aiogram.dispatcher: Connection established (tryings = 13, bot id = 9285433676)
+2026-12-13 23:10:05,789 INFO zamzam: Bot ishga tushdi
+2026-12-13 23:10:05,790 INFO aiogram.dispatcher: Start polling
+2026-12-13 23:10:05,942 INFO aiogram.dispatcher: Run polling for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-13 23:10:06,673 WARNING aiogram.dispatcher: Received SIGINT signal
+2026-12-13 23:10:06,674 INFO aiogram.dispatcher: Polling stopped for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-13 23:10:06,674 INFO aiogram.dispatcher: Polling stopped
+2026-12-13 23:10:08,614 INFO zamzam: Bot ishga tushdi
+2026-12-13 23:10:08,615 INFO aiogram.dispatcher: Start polling
+2026-12-13 23:10:08,787 INFO aiogram.dispatcher: Run polling for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-13 23:11:56,822 WARNING aiogram.dispatcher: Received SIGINT signal
+2026-12-13 23:11:56,823 INFO aiogram.dispatcher: Polling stopped for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-13 23:11:56,824 INFO aiogram.dispatcher: Polling stopped
+2026-12-13 23:11:58,923 INFO zamzam: Bot ishga tushdi
+2026-12-13 23:11:58,923 INFO aiogram.dispatcher: Start polling
+2026-12-13 23:11:59,057 INFO aiogram.dispatcher: Run polling for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-13 23:36:14,269 INFO zamzam: Bot ishga tushdi
+2026-12-13 23:36:14,270 INFO aiogram.dispatcher: Start polling
+2026-12-13 23:36:14,399 INFO aiogram.dispatcher: Run polling for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-14 00:02:01,762 WARNING aiogram.dispatcher: Received SIGINT signal
+2026-12-14 00:02:01,772 INFO aiogram.dispatcher: Polling stopped for bot @zxcrfghkjfrg_bot id=9285433676 - 'qwerty'
+2026-12-14 00:02:01,772 INFO aiogram.dispatcher: Polling stopped
