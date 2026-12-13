@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import aiosqlite
 
 # Baza bot.py yonida turadi (qaysi papkadan ishga tushirilishidan qat'i nazar)
-DB_PATH = str(Path(__file__).parent / "zamzam.db")
+# Railway/Docker: Volume ulangan bo'lsa .env yoki Variables da DB_PATH=/data/zamzam.db deb bering,
+# aks holda har deploy'da baza (buyurtmalar, mijozlar, bonus) yo'qoladi.
+DB_PATH = os.getenv("DB_PATH") or str(Path(__file__).parent / "zamzam.db")
 
 # Vaqtlar Toshkent vaqtida (UTC+5) saqlanadi
 NOW = "datetime('now', '+5 hours')"
