@@ -16,8 +16,7 @@ Mijozlardan buyurtma qabul qiluvchi bot (o'zbekcha va ruscha) va admin panel.
 - 📍 **Lokatsiya**: mijoz xaritadan joy yuboradi, admin kartochkasida "Xaritada ochish" havolasi va xarita belgisi
 - ♻️ **Bo'sh idish hisobi** (`returnable: true` mahsulotlar): "Yetkazildi" bosilgach admin nechta idish qaytganini tanlaydi,
   mijozdagi idishlar balansi yuritiladi. Xato bo'lsa "♻️ Idishni tuzatish"
-- 💳 **Click / Payme**: `.env` ga `PAYMENT_PROVIDER_TOKEN` yozilsa yoqiladi (@BotFather → botingiz → Payments).
-  Naqd to'lov doim qoladi. To'langan buyurtmani mijoz o'zi bekor qila olmaydi
+- 💵 To'lov: faqat naqd (kuryerga)
 - 🎁 **Bonus**: har 10-chi 18,9 L bepul (`products.json` → `bonus`, o'chirish: `"enabled": false`)
 
 ## Admin uchun (`.env` dagi ADMIN_IDS)
