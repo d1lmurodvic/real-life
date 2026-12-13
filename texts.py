@@ -7,12 +7,13 @@ T = {
     "uz": {
         "choose_lang": "Tilni tanlang / Выберите язык:",
         "welcome": (
-            "Assalomu alaykum! 💧\n\n"
-            "Siz uchun barcha qulayliklar bir joyda:\n\n"
-            "• Tezkor buyurtma\n"
-            "• Kafolatlangan sifat\n"
-            "• Manzilingizgacha yetkazib berish\n\n"
-            "Xaridni boshlash uchun menyudan tanlang 👇"
+            "Assalomu alaykum!\n\n"
+            "\"Real life zam-zam\" rasmiy botiga xush kelibsiz.\n\n"
+            "Bu yerda siz:\n"
+            "• Zam-zam qo'shilgan suvga buyurtma berishingiz\n"
+            "• Buyurtmangiz holatini kuzatishingiz\n"
+            "• Narxlar va yetkazib berish shartlari bilan tanishishingiz mumkin\n\n"
+            "Boshlash uchun quyidagi menyudan kerakli bo'limni tanlang."
         ),
         "btn_order": "🛒 Buyurtma berish",
         "btn_repeat": "🔁 Takrorlash",
@@ -113,12 +114,13 @@ T = {
     "ru": {
         "choose_lang": "Tilni tanlang / Выберите язык:",
         "welcome": (
-            "Ассалому алейкум! 💧\n\n"
-            "Все удобства для вас в одном месте:\n\n"
-            "• Быстрый заказ\n"
-            "• Гарантированное качество\n"
-            "• Доставка до вашего адреса\n\n"
-            "Выберите в меню, чтобы начать покупки 👇"
+            "Здравствуйте!\n\n"
+            "Добро пожаловать в официальный бот \"Real life zam-zam\".\n\n"
+            "Здесь вы можете:\n"
+            "• Заказать воду с добавлением Зам-зам\n"
+            "• Отслеживать статус вашего заказа\n"
+            "• Ознакомиться с ценами и условиями доставки\n\n"
+            "Чтобы начать, выберите нужный раздел в меню ниже."
         ),
         "btn_order": "🛒 Заказать",
         "btn_repeat": "🔁 Повторить",
