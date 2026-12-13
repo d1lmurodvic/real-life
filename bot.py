@@ -34,7 +34,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.base import BaseStorage, StorageKey
 from aiogram.types import (
-    BotCommand, CallbackQuery, FSInputFile, LabeledPrice, PreCheckoutQuery, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton,
+    BotCommand, BotCommandScopeChat, CallbackQuery, ErrorEvent, FSInputFile, LabeledPrice, PreCheckoutQuery,
+    InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton,
     Message, ReplyKeyboardMarkup, ReplyParameters, TelegramObject,
 )
 from dotenv import load_dotenv
@@ -102,12 +103,6 @@ class Order(StatesGroup):
     address = State()
     comment = State()
     confirm = State()
-
-
-# Mahsulot/son/savatcha tugmalari buyurtmaning istalgan bosqichida ishlaydi
-# (mijoz yuqoridagi eski xabardagi tugmani bossa ham "eskirgan" chiqmaydi)
-ORDER_STATES = StateFilter(Order.product, Order.qty, Order.more, Order.edit_qty, Order.name,
-                           Order.phone, Order.address, Order.comment, Order.confirm)
 
 
 class Admin(StatesGroup):
@@ -249,7 +244,7 @@ def cart_text(cart: List[dict], lang: str, bonus: Optional[dict] = None) -> Tupl
         lines.append(t(lang, "bonus_line", n=bonus["free"], product=esc(short(p, lang)),
                        sum=fmt_price(bonus["discount"], lang)))
         total = max(0, total - bonus["discount"])
-    if total and not unknown:
+    if not unknown and cart:
         lines.append(f"\n<b>{t(lang, 'total')}: {fmt_price(total, lang)}</b>")
     return "\n".join(lines), total
 
@@ -285,12 +280,14 @@ def parse_qty(text: str, p: dict, lang: str, already: int = 0) -> Tuple[Optional
     if not s.isdigit():
         return None, t(lang, "bad_qty", min=qmin(p))
     n = int(s)
-    if n < qmin(p):
+    if n < 1:
+        return None, t(lang, "bad_qty", min=qmin(p))
+    if already + n < qmin(p):
         return None, t(lang, "min_qty", n=qmin(p))
-    if n > qmax(p):
-        return None, t(lang, "max_qty", n=qmax(p))
     if already and already + n > qmax(p):
         return None, t(lang, "max_qty_cart", have=already, n=qmax(p))
+    if n > qmax(p):
+        return None, t(lang, "max_qty", n=qmax(p))
     return n, None
 
 
@@ -325,6 +322,40 @@ async def drop_kb(msg):
             await msg.edit_reply_markup(reply_markup=None)
         except TelegramBadRequest:
             pass
+
+
+async def drop_kb_by_id(bot: Optional[Bot], chat_id: Optional[int], message_id: Optional[int]):
+    if not bot or not chat_id or not message_id:
+        return
+    try:
+        await bot.edit_message_reply_markup(chat_id=chat_id, message_id=message_id, reply_markup=None)
+    except TelegramBadRequest:
+        pass
+
+
+async def drop_ui(state: FSMContext, msg):
+    """Oldingi faol buyurtma xabarining tugmalarini olib tashlaydi."""
+    data = await state.get_data()
+    old = data.get("ui_msg")
+    if old and isinstance(msg, Message):
+        await drop_kb_by_id(msg.bot, msg.chat.id, old)
+        await state.update_data(ui_msg=None)
+
+
+async def show_ui(state: FSMContext, msg, text: str, kb: Optional[InlineKeyboardMarkup], edit: bool = False):
+    """Buyurtma jarayonida faqat bitta faol tugmali xabar saqlaydi."""
+    data = await state.get_data()
+    old = data.get("ui_msg")
+    if edit:
+        sent = await safe_edit(msg, text, kb)
+    else:
+        sent = await msg.answer(text, reply_markup=kb, disable_web_page_preview=True)
+    new_id = sent.message_id if isinstance(sent, Message) else None
+    if old and old != new_id and isinstance(msg, Message):
+        await drop_kb_by_id(msg.bot, msg.chat.id, old)
+    if new_id is not None:
+        await state.update_data(ui_msg=new_id)
+    return sent
 
 
 # =====================================================================
@@ -468,7 +499,7 @@ def order_card(o: dict) -> str:
         lines.append(f"• {esc(it['name'])} × {it['qty']}{sub}")
     if o.get("discount"):
         lines.append(f"🎁 Bonus: {o.get('bonus_free') or 0} ta bepul (−{fmt_price(o['discount'])})")
-    if o.get("total"):
+    if o.get("total") or o.get("discount"):
         lines.append(f"<b>Jami: {fmt_price(o['total'])}</b>")
     if (o.get("payment") or "cash") == "card":
         lines.append("💳 Karta (Click/Payme): " + ("<b>to'langan ✅</b>" if o.get("paid") else "kutilmoqda ⏳"))
@@ -611,6 +642,9 @@ async def apply_status(cb: CallbackQuery, bot: Bot, o: dict, status: str):
     who = cb.from_user.full_name + (f" (@{cb.from_user.username})" if cb.from_user.username else "")
     ok = await db.transition(o["id"], ALLOWED_FROM[status], status, who)
     fresh = await db.get_order(o["id"])
+    if not fresh:
+        await cb.answer("Buyurtma topilmadi", show_alert=True)
+        return
     here = (cb.message.chat.id, cb.message.message_id) if isinstance(cb.message, Message) else None
     await safe_edit(cb.message, order_card(fresh), order_admin_kb(fresh))
     await refresh_group_card(bot, fresh, skip=here)
@@ -666,6 +700,7 @@ async def cb_bottles(cb: CallbackQuery, bot: Bot):
 # ---------- admin panel ----------
 
 async def show_admin_panel(message: Message, state: FSMContext, text: str = "🛠 <b>Admin panel</b>"):
+    await drop_ui(state, message)
     await state.clear()
     s = await db.stats()
     await message.answer(f"{text}\n\n🆕 Yangi: <b>{s['new']}</b>   🚚 Faol: <b>{s['active']}</b>\n"
@@ -888,6 +923,7 @@ async def admin_broadcast_wait(message: Message):
 
 @user.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
+    await drop_ui(state, message)
     await state.clear()
     lang = await db.get_lang(message.from_user.id)
     if not lang:
@@ -902,6 +938,7 @@ async def cb_lang(cb: CallbackQuery, state: FSMContext):
     lang = cb.data.split(":")[1]
     u = cb.from_user
     await db.set_lang(u.id, lang, u.full_name, u.username)
+    await drop_ui(state, cb.message)
     await state.clear()
     if isinstance(cb.message, Message):
         try:
@@ -914,6 +951,7 @@ async def cb_lang(cb: CallbackQuery, state: FSMContext):
 
 @user.message(F.text.in_(all_variants("btn_lang")))
 async def change_lang(message: Message, state: FSMContext):
+    await drop_ui(state, message)
     await state.clear()
     await message.answer(t("uz", "choose_lang"), reply_markup=lang_kb())
 
@@ -922,12 +960,14 @@ async def change_lang(message: Message, state: FSMContext):
 async def cancel(message: Message, state: FSMContext):
     lang = await lang_of(message.from_user.id)
     had = await state.get_state()
+    await drop_ui(state, message)
     await state.clear()
     await message.answer(t(lang, "cancelled" if had else "menu"), reply_markup=main_kb(lang, message.from_user.id))
 
 
 @user.message(F.text.in_(all_variants("btn_products")))
 async def products(message: Message, state: FSMContext):
+    await drop_ui(state, message)
     await state.clear()
     lang = await lang_of(message.from_user.id)
     lines = [t(lang, "products_title")]
@@ -939,6 +979,7 @@ async def products(message: Message, state: FSMContext):
 
 @user.message(F.text.in_(all_variants("btn_delivery")))
 async def delivery(message: Message, state: FSMContext):
+    await drop_ui(state, message)
     await state.clear()
     lang = await lang_of(message.from_user.id)
     await message.answer(CATALOG.get(f"delivery_{lang}") or CATALOG["delivery_uz"],
@@ -947,6 +988,7 @@ async def delivery(message: Message, state: FSMContext):
 
 @user.message(F.text.in_(all_variants("btn_contacts")))
 async def contacts(message: Message, state: FSMContext):
+    await drop_ui(state, message)
     await state.clear()
     lang = await lang_of(message.from_user.id)
     c = CATALOG["contacts"]
@@ -994,6 +1036,7 @@ async def my_orders_view(user_id: int, lang: str) -> Tuple[str, Optional[InlineK
 
 @user.message(F.text.in_(all_variants("btn_my_orders")))
 async def my_orders(message: Message, state: FSMContext):
+    await drop_ui(state, message)
     await state.clear()
     lang = await lang_of(message.from_user.id)
     if not await db.user_orders(message.from_user.id, 1):
@@ -1035,41 +1078,43 @@ async def show_products(state: FSMContext, msg, lang: str, edit: bool = False):
     await state.update_data(cart=cart, lang=lang)
     await state.set_state(Order.product)
     kb = products_kb(lang, cart)
-    if edit:
-        await safe_edit(msg, t(lang, "choose_product"), kb)
-    else:
-        await msg.answer(t(lang, "choose_product"), reply_markup=kb)
+    await show_ui(state, msg, t(lang, "choose_product"), kb, edit=edit)
 
 
-async def show_cart(state: FSMContext, msg, lang: str, edit: bool = False, note: str = ""):
+async def show_cart(state: FSMContext, msg, lang: str, edit: bool = False, note: str = "",
+                    user_id: Optional[int] = None):
     data = await state.get_data()
     cart, _ = clean_cart(data.get("cart", []))
     if not cart:
         await show_products(state, msg, lang, edit=edit)
         return
-    await state.update_data(cart=cart)
+    await state.update_data(cart=cart, lang=lang)
     await state.set_state(Order.more)
-    bonus = await compute_bonus(msg.chat.id, cart)
+    uid = user_id or (msg.chat.id if isinstance(msg, Message) else 0)
+    bonus = await compute_bonus(uid, cart)
     text, _ = cart_text(cart, lang, bonus)
     prog = bonus_progress(bonus, lang)
     body = ((note + "\n\n" if note else "") + t(lang, "add_more", cart=text) + (f"\n\n{prog}" if prog else "")
             + "\n\n<i>" + t(lang, "cart_hint") + "</i>")
-    if edit:
-        await safe_edit(msg, body, cart_kb(cart, lang))
-    else:
-        await msg.answer(body, reply_markup=cart_kb(cart, lang))
+    await show_ui(state, msg, body, cart_kb(cart, lang), edit=edit)
 
 
 @user.message(F.text.in_(all_variants("btn_order")))
 async def order_start(message: Message, state: FSMContext):
     lang = await lang_of(message.from_user.id)
+    await drop_ui(state, message)
     await state.clear()
     await state.update_data(cart=[], lang=lang)
-    await message.answer("🛒", reply_markup=step_kb(lang, back=False))
+    await message.answer(t(lang, "order_step_header"), reply_markup=step_kb(lang, back=False))
     await show_products(state, message, lang)
 
 
-@user.callback_query(ORDER_STATES, F.data.startswith("prod:"))
+@user.message(F.text.in_(all_variants("btn_repeat")))
+async def repeat_msg(message: Message, state: FSMContext):
+    await start_repeat(message, state, message.from_user.id, message.from_user.first_name or "")
+
+
+@user.callback_query(F.data.startswith("prod:"))
 async def order_product(cb: CallbackQuery, state: FSMContext):
     data, lang = await ctx(state, cb.from_user.id)
     pid = cb.data.split(":", 1)[1]
@@ -1078,30 +1123,32 @@ async def order_product(cb: CallbackQuery, state: FSMContext):
         await cb.answer(t(lang, "stale"), show_alert=True)
         await show_products(state, cb.message, lang, edit=True)
         return
-    await state.update_data(current=pid)
+    cart, _ = clean_cart(data.get("cart", []))
+    await state.update_data(cart=cart, lang=lang, current=pid)
     await state.set_state(Order.qty)
-    await safe_edit(cb.message,
-                    t(lang, "ask_qty", product=esc(pname(p, lang)), min=qmin(p), max=qmax(p))
-                    + "\n" + t(lang, "min_qty", n=qmin(p)),
-                    qty_kb(p, lang))
+    await show_ui(state, cb.message,
+                  t(lang, "ask_qty", product=esc(pname(p, lang)), min=qmin(p), max=qmax(p))
+                  + "\n" + t(lang, "min_qty", n=qmin(p)),
+                  qty_kb(p, lang), edit=True)
     await cb.answer()
 
 
-@user.callback_query(ORDER_STATES, F.data == "qtyback")
+@user.callback_query(F.data == "qtyback")
 async def order_qty_back(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
     await show_products(state, cb.message, lang, edit=True)
     await cb.answer()
 
 
-@user.callback_query(ORDER_STATES, F.data == "cart:show")
+@user.callback_query(F.data == "cart:show")
 async def order_to_cart(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
-    await show_cart(state, cb.message, lang, edit=True)
+    await show_cart(state, cb.message, lang, edit=True, user_id=cb.from_user.id)
     await cb.answer()
 
 
-async def add_to_cart(state: FSMContext, pid: str, qty: int, msg, lang: str, edit: bool):
+async def add_to_cart(state: FSMContext, pid: str, qty: int, msg, lang: str, edit: bool,
+                      user_id: Optional[int] = None):
     data = await state.get_data()
     cart, _ = clean_cart(data.get("cart", []))
     for it in cart:
@@ -1111,14 +1158,14 @@ async def add_to_cart(state: FSMContext, pid: str, qty: int, msg, lang: str, edi
     else:
         cart.append({"id": pid, "qty": qty})
     await state.update_data(cart=cart, current=None)
-    await show_cart(state, msg, lang, edit=edit)
+    await show_cart(state, msg, lang, edit=edit, user_id=user_id)
 
 
 def in_cart(data: dict, pid: str) -> int:
     return next((i["qty"] for i in data.get("cart", []) if i.get("id") == pid), 0)
 
 
-@user.callback_query(ORDER_STATES, F.data.regexp(r"^qty:\w+:\d+$"))
+@user.callback_query(F.data.regexp(r"^qty:\w+:\d+$"))
 async def order_qty_cb(cb: CallbackQuery, state: FSMContext):
     data, lang = await ctx(state, cb.from_user.id)
     _, pid, num = cb.data.split(":")  # mahsulot tugmaning o'zida: eski xabardan bosilsa ham to'g'ri
@@ -1131,7 +1178,25 @@ async def order_qty_cb(cb: CallbackQuery, state: FSMContext):
     if err:
         await cb.answer(re.sub(r"<[^>]+>", "", err), show_alert=True)
         return
-    await add_to_cart(state, pid, n, cb.message, lang, edit=True)
+    await add_to_cart(state, pid, n, cb.message, lang, edit=True, user_id=cb.from_user.id)
+    await cb.answer()
+
+
+@user.callback_query(F.data.regexp(r"^qty:\d+$"))
+async def order_qty_legacy_cb(cb: CallbackQuery, state: FSMContext):
+    """Eski xabarlardagi qty:<son> tugmalari uchun moslik."""
+    data, lang = await ctx(state, cb.from_user.id)
+    pid = data.get("current")
+    if pid not in PRODUCTS:
+        await show_products(state, cb.message, lang, edit=True)
+        await cb.answer()
+        return
+    p = PRODUCTS[pid]
+    n, err = parse_qty(cb.data.split(":")[1], p, lang, already=in_cart(data, pid))
+    if err:
+        await cb.answer(re.sub(r"<[^>]+>", "", err), show_alert=True)
+        return
+    await add_to_cart(state, pid, n, cb.message, lang, edit=True, user_id=cb.from_user.id)
     await cb.answer()
 
 
@@ -1146,10 +1211,10 @@ async def order_qty_text(message: Message, state: FSMContext):
     if err:
         await message.answer(err)
         return
-    await add_to_cart(state, pid, n, message, lang, edit=False)
+    await add_to_cart(state, pid, n, message, lang, edit=False, user_id=message.from_user.id)
 
 
-@user.callback_query(ORDER_STATES, F.data.regexp(r"^cart:(dec|inc|del|edit):\w+$"))
+@user.callback_query(F.data.regexp(r"^cart:(dec|inc|del|edit):\w+$"))
 async def order_cart_edit(cb: CallbackQuery, state: FSMContext):
     data, lang = await ctx(state, cb.from_user.id)
     _, action, pid = cb.data.split(":")
@@ -1157,16 +1222,17 @@ async def order_cart_edit(cb: CallbackQuery, state: FSMContext):
     item = next((i for i in cart if i["id"] == pid), None)
     if not item:
         await cb.answer()
-        await show_cart(state, cb.message, lang, edit=True)
+        await show_cart(state, cb.message, lang, edit=True, user_id=cb.from_user.id)
         return
     p = PRODUCTS[pid]
     if action == "edit":
         await state.update_data(current=pid)
         await state.set_state(Order.edit_qty)
-        await safe_edit(cb.message,
-                        t(lang, "ask_edit_qty", product=esc(pname(p, lang)), min=qmin(p), max=qmax(p), qty=item["qty"]),
-                        InlineKeyboardMarkup(inline_keyboard=[[
-                            InlineKeyboardButton(text=t(lang, "btn_back"), callback_data="editback")]]))
+        await show_ui(state, cb.message,
+                      t(lang, "ask_edit_qty", product=esc(pname(p, lang)), min=qmin(p), max=qmax(p), qty=item["qty"]),
+                      InlineKeyboardMarkup(inline_keyboard=[[
+                          InlineKeyboardButton(text=t(lang, "btn_back"), callback_data="editback")]]),
+                      edit=True)
         await cb.answer()
         return
     if action == "inc":
@@ -1182,14 +1248,14 @@ async def order_cart_edit(cb: CallbackQuery, state: FSMContext):
     elif action == "del":
         cart.remove(item)
     await state.update_data(cart=cart)
-    await show_cart(state, cb.message, lang, edit=True)
+    await show_cart(state, cb.message, lang, edit=True, user_id=cb.from_user.id)
     await cb.answer()
 
 
-@user.callback_query(ORDER_STATES, F.data == "editback")
+@user.callback_query(F.data == "editback")
 async def order_edit_back(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
-    await show_cart(state, cb.message, lang, edit=True)
+    await show_cart(state, cb.message, lang, edit=True, user_id=cb.from_user.id)
     await cb.answer()
 
 
@@ -1200,7 +1266,7 @@ async def order_edit_qty_text(message: Message, state: FSMContext):
     cart, _ = clean_cart(data.get("cart", []))
     item = next((i for i in cart if i["id"] == pid), None)
     if not item:
-        await show_cart(state, message, lang)
+        await show_cart(state, message, lang, user_id=message.from_user.id)
         return
     n, err = parse_qty(message.text, PRODUCTS[pid], lang)  # bu yerda son almashtiriladi, qo'shilmaydi
     if err:
@@ -1208,10 +1274,10 @@ async def order_edit_qty_text(message: Message, state: FSMContext):
         return
     item["qty"] = n
     await state.update_data(cart=cart, current=None)
-    await show_cart(state, message, lang)
+    await show_cart(state, message, lang, user_id=message.from_user.id)
 
 
-@user.callback_query(ORDER_STATES, F.data == "more:add")
+@user.callback_query(F.data == "more:add")
 async def order_more(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
     await show_products(state, cb.message, lang, edit=True)
@@ -1242,6 +1308,8 @@ async def ask_address(msg: Message, state: FSMContext, lang: str):
     extra = [KeyboardButton(text=t(lang, "btn_send_location"), request_location=True)]
     if data.get("prev_address"):
         extra.append(KeyboardButton(text=data["prev_address"]))
+    elif data.get("prev_lat") is not None and data.get("prev_lon") is not None:
+        extra.append(KeyboardButton(text=t(lang, "btn_prev_location")))
     await msg.answer(t(lang, "ask_address"), reply_markup=step_kb(lang, *extra))
 
 
@@ -1250,16 +1318,17 @@ async def ask_comment(msg: Message, state: FSMContext, lang: str):
     await msg.answer(t(lang, "ask_comment"), reply_markup=step_kb(lang, KeyboardButton(text=t(lang, "btn_skip"))))
 
 
-async def show_confirm(msg: Message, state: FSMContext, lang: str):
+async def show_confirm(msg: Message, state: FSMContext, lang: str, user_id: Optional[int] = None):
     data = await state.get_data()
     cart, changed = clean_cart(data.get("cart", []))
+    uid = user_id or (msg.chat.id if isinstance(msg, Message) else 0)
     if not cart or changed:
         await state.update_data(cart=cart)
         await msg.answer(t(lang, "cart_changed"), reply_markup=step_kb(lang, back=False))
-        await show_cart(state, msg, lang)
+        await show_cart(state, msg, lang, user_id=uid)
         return
     await state.set_state(Order.confirm)
-    bonus = await compute_bonus(msg.chat.id, cart)
+    bonus = await compute_bonus(uid, cart)
     text, total = cart_text(cart, lang, bonus)
     if PAYMENT_TOKEN and total > 0:
         pay_rows = [[InlineKeyboardButton(text=t(lang, "btn_pay_cash"), callback_data="confirm:yes")],
@@ -1271,16 +1340,18 @@ async def show_confirm(msg: Message, state: FSMContext, lang: str):
         [InlineKeyboardButton(text=t(lang, "btn_back"), callback_data="confirm:back"),
          InlineKeyboardButton(text=t(lang, "btn_cancel"), callback_data="confirm:no")],
     ])
-    await msg.answer("✍️", reply_markup=step_kb(lang))
-    await msg.answer(
+    await drop_ui(state, msg)
+    await msg.answer(t(lang, "confirm_step_header"), reply_markup=step_kb(lang))
+    await show_ui(
+        state, msg,
         t(lang, "confirm", cart=text, name=esc(data.get("name")), phone=esc(data.get("phone")),
           address=esc(data.get("address") or t(lang, "location_sent")),
           comment=esc(data.get("comment") or t(lang, "no_comment"))),
-        reply_markup=kb,
+        kb, edit=False,
     )
 
 
-@user.callback_query(ORDER_STATES, F.data == "more:checkout")
+@user.callback_query(F.data == "more:checkout")
 async def order_checkout(cb: CallbackQuery, state: FSMContext):
     data, lang = await ctx(state, cb.from_user.id)
     cart, _ = clean_cart(data.get("cart", []))
@@ -1288,14 +1359,25 @@ async def order_checkout(cb: CallbackQuery, state: FSMContext):
         await cb.answer(t(lang, "cart_empty"), show_alert=True)
         await show_products(state, cb.message, lang, edit=True)
         return
+    if data.get("editing_from_confirm") and data.get("name") and data.get("phone") \
+            and (data.get("address") or data.get("lat") is not None):
+        await state.update_data(editing_from_confirm=False)
+        await drop_kb(cb.message)
+        await cb.answer()
+        await show_confirm(cb.message, state, lang, user_id=cb.from_user.id)
+        return
     # oldingi buyurtmadagi ma'lumotlarni tugma sifatida taklif qilamiz
     last = await db.last_order(cb.from_user.id)
     await state.update_data(
+        editing_from_confirm=False,
         prev_name=(last or {}).get("name") or (cb.from_user.first_name or "")[:60] or None,
         prev_phone=(last or {}).get("phone"),
         prev_address=(last or {}).get("address") if last and last.get("lat") is None else None,
+        prev_lat=(last or {}).get("lat"),
+        prev_lon=(last or {}).get("lon"),
     )
     await drop_kb(cb.message)
+    await state.update_data(ui_msg=None)
     await cb.answer()
     await ask_name(cb.message, state, lang)
 
@@ -1318,14 +1400,17 @@ PREV_STEP = {
 async def order_back(message: Message, state: FSMContext):
     data, lang = await ctx(state, message.from_user.id)
     st = await state.get_state()
+    if st == Order.confirm.state:
+        await drop_ui(state, message)
     if st in PREV_STEP:
         await PREV_STEP[st](message, state, lang)
     elif st == Order.name.state or (st in (Order.qty.state, Order.edit_qty.state, Order.more.state) and data.get("cart")):
-        await message.answer("🛒", reply_markup=step_kb(lang, back=False))
-        await show_cart(state, message, lang)
+        await message.answer(t(lang, "order_step_header"), reply_markup=step_kb(lang, back=False))
+        await show_cart(state, message, lang, user_id=message.from_user.id)
     elif st in (Order.product.state, Order.qty.state):
         await show_products(state, message, lang)
     else:
+        await drop_ui(state, message)
         await state.clear()
         await message.answer(t(lang, "menu"), reply_markup=main_kb(lang, message.from_user.id))
 
@@ -1370,9 +1455,12 @@ async def order_phone(message: Message, state: FSMContext):
 
 @user.message(Order.address, F.location | F.text)
 async def order_address(message: Message, state: FSMContext):
-    _, lang = await ctx(state, message.from_user.id)
+    data, lang = await ctx(state, message.from_user.id)
     if message.location:
         await state.update_data(address=None, lat=message.location.latitude, lon=message.location.longitude)
+    elif message.text and message.text.strip() in all_variants("btn_prev_location") \
+            and data.get("prev_lat") is not None and data.get("prev_lon") is not None:
+        await state.update_data(address=None, lat=data["prev_lat"], lon=data["prev_lon"])
     else:
         addr = re.sub(r"\s+", " ", message.text).strip()
         if len(addr) < 5 or addr.startswith("/"):
@@ -1387,13 +1475,14 @@ async def order_comment(message: Message, state: FSMContext):
     _, lang = await ctx(state, message.from_user.id)
     skip = message.text in all_variants("btn_skip")
     await state.update_data(comment=None if skip else message.text.strip()[:300])
-    await show_confirm(message, state, lang)
+    await show_confirm(message, state, lang, user_id=message.from_user.id)
 
 
 @user.callback_query(Order.confirm, F.data == "confirm:back")
 async def order_confirm_back(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
     await drop_kb(cb.message)
+    await state.update_data(ui_msg=None)
     await cb.answer()
     await ask_comment(cb.message, state, lang)
 
@@ -1402,18 +1491,21 @@ async def order_confirm_back(cb: CallbackQuery, state: FSMContext):
 async def order_confirm_cart(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
     await drop_kb(cb.message)
+    await state.update_data(ui_msg=None, editing_from_confirm=True)
     await cb.answer()
-    await cb.message.answer("🛒", reply_markup=step_kb(lang, back=False))
-    await show_cart(state, cb.message, lang)
+    await cb.message.answer(t(lang, "order_step_header"), reply_markup=step_kb(lang, back=False))
+    await show_cart(state, cb.message, lang, user_id=cb.from_user.id)
 
 
-@user.callback_query(Order.confirm, F.data == "confirm:no")
+@user.callback_query(F.data == "confirm:no")
 async def order_confirm_no(cb: CallbackQuery, state: FSMContext):
     _, lang = await ctx(state, cb.from_user.id)
+    had = await state.get_state()
     await state.clear()
     await drop_kb(cb.message)
     await cb.answer()
-    await cb.bot.send_message(cb.from_user.id, t(lang, "cancelled"), reply_markup=main_kb(lang, cb.from_user.id))
+    await cb.bot.send_message(cb.from_user.id, t(lang, "cancelled" if had else "menu"),
+                              reply_markup=main_kb(lang, cb.from_user.id))
 
 
 @user.callback_query(Order.confirm, F.data.in_({"confirm:yes", "confirm:card"}))
@@ -1423,9 +1515,10 @@ async def order_confirm(cb: CallbackQuery, state: FSMContext, bot: Bot):
     if not cart or changed or not data.get("name") or not data.get("phone") \
             or not (data.get("address") or data.get("lat") is not None):
         await drop_kb(cb.message)
+        await state.update_data(ui_msg=None)
         await cb.answer(t(lang, "cart_changed"), show_alert=True)
         await state.update_data(cart=cart)
-        await show_cart(state, cb.message, lang)
+        await show_cart(state, cb.message, lang, user_id=cb.from_user.id)
         return
     # holatni darhol tozalaymiz: ikkinchi bosish endi hech narsa qilmaydi
     await state.clear()
@@ -1463,10 +1556,18 @@ async def order_confirm(cb: CallbackQuery, state: FSMContext, bot: Bot):
         log.error("Buyurtma #%s hech bir adminga yetkazilmadi! .env ni tekshiring", order_id)
 
 
+@user.callback_query(F.data.in_({"confirm:yes", "confirm:card", "confirm:back", "confirm:cart"}))
+async def order_confirm_stale(cb: CallbackQuery):
+    lang = await lang_of(cb.from_user.id)
+    await drop_kb(cb.message)
+    await cb.answer(t(lang, "already_handled"))
+
+
 # ---------- takroriy buyurtma ----------
 
 async def start_repeat(msg: Message, state: FSMContext, user_id: int, first_name: str):
     lang = await lang_of(user_id)
+    await drop_ui(state, msg)
     last = await db.last_order(user_id)
     if not last:
         await state.clear()
@@ -1480,22 +1581,18 @@ async def start_repeat(msg: Message, state: FSMContext, user_id: int, first_name
         address=last.get("address"), lat=last.get("lat"), lon=last.get("lon"), comment=None,
         prev_name=last.get("name") or first_name, prev_phone=last.get("phone"),
         prev_address=last.get("address") if last.get("lat") is None else None,
+        prev_lat=last.get("lat"), prev_lon=last.get("lon"),
     )
     if not cart:
         await msg.answer(t(lang, "cart_changed"), reply_markup=step_kb(lang, back=False))
         await show_products(state, msg, lang)
         return
     if not last.get("name") or not last.get("phone") or not (last.get("address") or last.get("lat") is not None):
-        await msg.answer("🛒", reply_markup=step_kb(lang, back=False))
-        await show_cart(state, msg, lang)
+        await msg.answer(t(lang, "order_step_header"), reply_markup=step_kb(lang, back=False))
+        await show_cart(state, msg, lang, user_id=user_id)
         return
     await msg.answer(t(lang, "cart_changed") if changed else t(lang, "repeat_intro"))
-    await show_confirm(msg, state, lang)
-
-
-@user.message(F.text.in_(all_variants("btn_repeat")))
-async def repeat_msg(message: Message, state: FSMContext):
-    await start_repeat(message, state, message.from_user.id, message.from_user.first_name or "")
+    await show_confirm(msg, state, lang, user_id=user_id)
 
 
 @user.callback_query(F.data == "repeat:last")
@@ -1545,17 +1642,20 @@ async def send_due_reminders(bot: Bot) -> int:
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text=t(lang, "btn_repeat_order"), callback_data="repeat:last")],
             [InlineKeyboardButton(text=t(lang, "btn_remind_off"), callback_data="remind:off")]])
-        try:
-            await bot.send_message(o["user_id"], t(lang, "reminder", items=items_short(o["items"], lang)),
-                                   reply_markup=kb)
-        except TelegramForbiddenError:
-            await db.mark_blocked(o["user_id"])
-        except TelegramRetryAfter as e:
-            await asyncio.sleep(e.retry_after + 1)
-        except Exception:
-            log.warning("Eslatma yuborilmadi: %s", o["user_id"])
-        else:
-            sent += 1
+        for attempt in range(2):
+            try:
+                await bot.send_message(o["user_id"], t(lang, "reminder", items=items_short(o["items"], lang)),
+                                       reply_markup=kb)
+                sent += 1
+                break
+            except TelegramForbiddenError:
+                await db.mark_blocked(o["user_id"])
+                break
+            except TelegramRetryAfter as e:
+                await asyncio.sleep(e.retry_after + 1)
+            except Exception:
+                log.warning("Eslatma yuborilmadi: %s", o["user_id"])
+                break
         await asyncio.sleep(0.1)
     return sent
 
@@ -1566,7 +1666,6 @@ async def send_order_invoice(bot: Bot, o: dict, lang: str):
     if not PAYMENT_TOKEN or not o or o.get("paid") or not o.get("total"):
         return
     try:
-        await bot.send_message(o["user_id"], t(lang, "pay_hint"))
         await bot.send_invoice(
             chat_id=o["user_id"],
             title=t(lang, "pay_title", id=o["id"]),
@@ -1576,8 +1675,14 @@ async def send_order_invoice(bot: Bot, o: dict, lang: str):
             currency=PAYMENT_CURRENCY,
             prices=[LabeledPrice(label=t(lang, "pay_title", id=o["id"]), amount=int(o["total"]) * 100)],
         )
+        await bot.send_message(o["user_id"], t(lang, "pay_hint"))
     except Exception:
         log.exception("Invoice yuborilmadi (#%s)", o["id"])
+        await db.set_payment_cash(o["id"])
+        try:
+            await bot.send_message(o["user_id"], t(lang, "pay_unavailable"))
+        except Exception:
+            pass
 
 
 @user.callback_query(F.data.regexp(r"^upay:\d+$"))
@@ -1647,6 +1752,7 @@ async def fallback(message: Message, state: FSMContext):
 async def stale_callback(cb: CallbackQuery):
     """Eski xabardagi tugma (buyurtma tugagan, bot qayta ishga tushgan va h.k.)."""
     lang = await lang_of(cb.from_user.id)
+    await drop_kb(cb.message)
     await cb.answer(t(lang, "stale"), show_alert=True)
 
 
@@ -1659,6 +1765,23 @@ def build_dispatcher() -> Dispatcher:
     lock = UserLock()
     dp.message.outer_middleware(lock)
     dp.callback_query.outer_middleware(lock)
+
+    @dp.error()
+    async def on_error(event: ErrorEvent):
+        if isinstance(event.exception, TelegramForbiddenError):
+            upd = event.update
+            uid = None
+            if upd.message and upd.message.from_user:
+                uid = upd.message.from_user.id
+            elif upd.callback_query and upd.callback_query.from_user:
+                uid = upd.callback_query.from_user.id
+            if uid:
+                await db.mark_blocked(uid)
+            log.info("Foydalanuvchi botni bloklagan (uid=%s)", uid)
+            return True
+        log.exception("Kutilmagan xato (update %s): %s", event.update.update_id, event.exception)
+        return True
+
     dp.include_routers(common, admin, user, tail)
     return dp
 
@@ -1681,12 +1804,34 @@ async def main():
     await db.init()
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = build_dispatcher()
-    await bot.set_my_commands([BotCommand(command="start", description="Bosh menyu / Главное меню")])
-    asyncio.create_task(daily_backup_loop(bot))
-    asyncio.create_task(reminder_loop(bot))
-    log.info("Bot ishga tushdi")
-    # drop_pending_updates=False: bot o'chiq paytda kelgan buyurtmalar ham ishlanadi
-    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    tasks = []
+    try:
+        await bot.delete_webhook(drop_pending_updates=False)
+        await bot.set_my_commands([BotCommand(command="start", description="Bosh menyu / Главное меню")])
+        for aid in ADMIN_IDS:
+            try:
+                await bot.set_my_commands(
+                    [
+                        BotCommand(command="start", description="Admin panel"),
+                        BotCommand(command="admin", description="Admin panel"),
+                        BotCommand(command="backup", description="Baza nusxasi"),
+                        BotCommand(command="id", description="ID ni ko'rish"),
+                    ],
+                    scope=BotCommandScopeChat(chat_id=aid),
+                )
+            except Exception:
+                pass
+        tasks = [
+            asyncio.create_task(daily_backup_loop(bot)),
+            asyncio.create_task(reminder_loop(bot)),
+        ]
+        log.info("Bot ishga tushdi")
+        # drop_pending_updates=False: bot o'chiq paytda kelgan buyurtmalar ham ishlanadi
+        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    finally:
+        for task in tasks:
+            task.cancel()
+        await bot.session.close()
 
 
 def run():

@@ -204,8 +204,25 @@ async def user_orders(user_id: int, limit: int = 5) -> List[Dict[str, Any]]:
 
 
 async def last_order(user_id: int) -> Optional[Dict[str, Any]]:
+    async with _connect() as db:
+        cur = await db.execute(
+            "SELECT * FROM orders WHERE user_id=? AND status!='cancelled' ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+        if row:
+            return _row_to_order(cur, row)
     rows = await user_orders(user_id, 1)
     return rows[0] if rows else None
+
+
+async def set_payment_cash(order_id: int):
+    async with _connect() as db:
+        await db.execute(
+            f"UPDATE orders SET payment='cash', updated_at={NOW} WHERE id=? AND COALESCE(paid,0)=0",
+            (order_id,),
+        )
+        await db.commit()
 
 
 async def stats() -> Dict[str, int]:
