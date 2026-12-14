@@ -75,7 +75,7 @@ REMINDER_HOURS = CATALOG.get("reminder_hours", [10, 20])
 def bonus_cfg() -> Optional[dict]:
     b = CATALOG.get("bonus") or {}
     if b.get("enabled") and b.get("product_id") in PRODUCTS and int(b.get("every", 0)) >= 2:
-        return {"pid": b["product_id"], "every": int(b["every"])}
+        return {"pid": b["product_id"], "every": int(b["every"]), "once": bool(b.get("once", False))}
     return None
 
 TASHKENT = timezone(timedelta(hours=5))
@@ -250,23 +250,31 @@ def cart_text(cart: List[dict], lang: str, bonus: Optional[dict] = None) -> Tupl
 
 
 async def compute_bonus(user_id: int, cart: List[dict]) -> Optional[dict]:
-    """Har N-chi idish bepul. Oldingi (bekor qilinmagan) buyurtmalar ham hisoblanadi."""
+    """Har N-chi idish bepul (once=True bo'lsa faqat 1 marta, yangi mijoz 10 taga yetganda)."""
     cfg = bonus_cfg()
     if not cfg:
         return None
     q = sum(i["qty"] for i in cart if i["id"] == cfg["pid"])
     prev = await db.bonus_counted(user_id, cfg["pid"])
     n = cfg["every"]
-    free = min(q, (prev + q) // n - prev // n)
-    left = n - ((prev + q) % n)
-    return {"pid": cfg["pid"], "every": n, "free": free, "left": left,
+    once = cfg.get("once", False)
+    if once:
+        if prev >= n or await db.bonus_used(user_id):
+            return None
+        free = 1 if (q > 0 and prev + q >= n) else 0
+        left = 0 if (prev + q >= n) else (n - (prev + q))
+    else:
+        free = min(q, (prev + q) // n - prev // n)
+        left = n - ((prev + q) % n)
+    return {"pid": cfg["pid"], "every": n, "once": once, "free": free, "left": left,
             "discount": free * int(PRODUCTS[cfg["pid"]].get("price") or 0)}
 
 
 def bonus_progress(bonus: Optional[dict], lang: str) -> str:
-    if not bonus:
+    if not bonus or bonus.get("left", 0) <= 0:
         return ""
-    return t(lang, "bonus_progress", every=bonus["every"], product=esc(short(PRODUCTS[bonus["pid"]], lang)),
+    key = "bonus_progress_once" if bonus.get("once") else "bonus_progress"
+    return t(lang, key, every=bonus["every"], product=esc(short(PRODUCTS[bonus["pid"]], lang)),
              left=bonus["left"])
 
 

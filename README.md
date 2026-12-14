@@ -18,7 +18,7 @@ Mijozlardan buyurtma qabul qiluvchi bot (o'zbekcha va ruscha) va admin panel.
   mijozdagi idishlar balansi yuritiladi. Xato bo'lsa "♻️ Idishni tuzatish"
 - 💳 **Click / Payme**: `.env` ga `PAYMENT_PROVIDER_TOKEN` yozilsa yoqiladi (@BotFather → botingiz → Payments).
   Naqd to'lov doim qoladi. To'langan buyurtmani mijoz o'zi bekor qila olmaydi
-- 🎁 **Bonus**: har 10-chi 18,9 L bepul (`products.json` → `bonus`, o'chirish: `"enabled": false`)
+- 🎁 **Bonus**: yangi mijozlarga 10-chi 18,9 L bepul — faqat 1 marta (`products.json` → `bonus`, `"once": true`, o'chirish: `"enabled": false`)
 
 ## Admin uchun (`.env` dagi ADMIN_IDS)
 `/start` yoki `/admin` bosilganda admin panel ochiladi:

@@ -1,5 +1,5 @@
 {
-  "_izoh": "price: so'mda. min_qty/max_qty: bitta buyurtmadagi eng kam va eng ko'p soni. short: savatchadagi qisqa nom. returnable: true bo'lsa bo'sh idish hisobi yuritiladi. bonus: har 'every'-chi idish bepul (enabled: false qilib o'chiriladi). reminder_days: yetkazilgandan necha kun keyin eslatma yuboriladi (0 = o'chiq).",
+  "_izoh": "price: so'mda. min_qty/max_qty: bitta buyurtmadagi eng kam va eng ko'p soni. short: savatchadagi qisqa nom. returnable: true bo'lsa bo'sh idish hisobi yuritiladi. bonus: har 'every'-chi idish bepul (once: true bo'lsa faqat 1 marta yangi mijozga; enabled: false qilib o'chiriladi). reminder_days: yetkazilgandan necha kun keyin eslatma yuboriladi (0 = o'chiq).",
   "products": [
     {
       "id": "w189",
@@ -40,7 +40,8 @@
   "bonus": {
     "enabled": true,
     "product_id": "w189",
-    "every": 10
+    "every": 10,
+    "once": true
   },
   "reminder_days": 7,
   "reminder_hours": [

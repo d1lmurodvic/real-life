@@ -276,6 +276,16 @@ async def bonus_counted(user_id: int, product_id: str) -> int:
         return total
 
 
+async def bonus_used(user_id: int) -> bool:
+    """Mijoz bonusdan (bekor qilinmagan buyurtmada) avval foydalanganmi."""
+    async with _connect() as db:
+        cur = await db.execute(
+            "SELECT 1 FROM orders WHERE user_id=? AND status!='cancelled' AND COALESCE(bonus_free,0)>0 LIMIT 1",
+            (user_id,),
+        )
+        return (await cur.fetchone()) is not None
+
+
 async def set_paid(order_id: int, charge_id: str) -> bool:
     async with _connect() as db:
         cur = await db.execute(
